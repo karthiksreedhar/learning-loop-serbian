@@ -1,0 +1,18 @@
+{
+  "name": "learning-loop-serbian",
+  "owner": {
+    "name": "karthiksreedhar"
+  },
+  "plugins": [
+    {
+      "name": "learning-loop-serbian",
+      "source": "./plugins/learning-loop-serbian",
+      "description": "Serbian flashcards with a tutor, as a private page in your own Claude account that you can have Claude change.",
+      "version": "0.1.0",
+      "category": "education"
+    }
+  ],
+  "metadata": {
+    "description": "Learning Loop: Serbian flashcards with a tutor, set up by Claude as a page in your own account."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "learning-loop-serbian",
+  "displayName": "Learning Loop (Serbian)",
+  "version": "0.1.0",
+  "description": "Serbian flashcards with a tutor that explains each card, notices what you keep missing and writes practice for it. Set up as a private page in your own Claude account, with your own data, and yours to change.",
+  "keywords": [
+    "serbian",
+    "language",
+    "flashcards",
+    "tutor",
+    "learning"
+  ],
+  "repository": "https://github.com/karthiksreedhar/learning-loop-serbian"
+}

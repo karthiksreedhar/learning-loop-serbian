@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learning Loop: Serbian</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400;1,600&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="hosted/hosted.css">
+  <!-- Light by default for everyone; dark only if this device chose it. Set before first paint so nothing flashes. -->
+  <script>try { if (localStorage.getItem('ll-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#review" title="Back to Review">
+      <span class="brand-mark" aria-hidden="true"><i></i></span>
+      <span class="brand-name">Learning<span>Loop</span></span>
+      <span class="brand-sub" data-lang-name>Serbian</span>
+    </a>
+    <nav class="tabs" id="tabs">
+      <a href="#review" data-tab="review">Review</a>
+      <a href="#focus" data-tab="focus">Focus <span class="pill" id="pill-focus"></span></a>
+      <a href="#story" data-tab="story">Story</a>
+      <a href="#songs" data-tab="songs">Songs</a>
+      <a href="#exercises" data-tab="exercises">Exercises</a>
+      <a href="#cards" data-tab="cards">Cards</a>
+      <a href="#log" data-tab="log">Log</a>
+    </nav>
+    <div class="stats-wrap">
+      <div class="stats" id="stats"></div>
+      <!-- Read each card aloud as it appears. On unless this device switched it off. -->
+      <button type="button" class="autoplay" id="btn-autoplay" role="switch" aria-checked="true" title="Read each card aloud as it appears">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        <span class="autoplay-label">Auto-play</span><i class="track" aria-hidden="true"></i>
+      </button>
+      
+      <button type="button" class="account" id="btn-account" hidden title="About this copy"><span id="account-name">You</span></button>
+      <button type="button" class="theme" id="btn-theme" title="Light or dark" aria-label="Switch between light and dark">
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ===== Review ===== -->
+    <section data-view="review" class="view">
+      <div id="review-empty" class="empty" hidden>
+        <p>No cards yet.</p>
+        <button class="btn primary" id="btn-import-all">Start with the starter deck</button>
+        <p class="muted">57 everyday Serbian phrases to begin with. Or bring your own on the Cards tab: paste cards, or import an Anki or DuoCards export.</p>
+      </div>
+
+      <div id="review-card" class="review-grid" hidden>
+        <!-- left: the card, its explanation, the loop's outputs -->
+        <div class="col-card">
+          <!-- How she wants to review: spaced repetition, the tutor's practice sets, or what she missed recently. -->
+          <div class="mode-bar" id="mode-bar" role="tablist" aria-label="How to review"></div>
+          <div class="deck" id="deck">
+            <div class="flash" id="flash">
+              <span class="stamp got" aria-hidden="true">Got it</span>
+              <span class="stamp missed" aria-hidden="true">Missed</span>
+              <div class="flash-top">
+                <div class="flash-tags" id="flash-tags"></div>
+                <span class="flash-lang" id="flash-lang">sr → en</span>
+              </div>
+              <div class="flash-body">
+                <div class="flash-front" id="flash-front">
+                  <button type="button" class="speak" id="btn-speak" title="Hear it" aria-label="Hear it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+                  <span id="flash-word"></span>
+                  <button type="button" class="copy" data-copy="front" title="Copy the word" aria-label="Copy the word"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>
+                </div>
+                <div class="flash-back" id="flash-back" hidden>
+                  <!-- The speaker shows here only on a card made the other way round: English front, Serbian back. -->
+                  <div class="flash-back-line"><button type="button" class="speak" id="btn-speak-back" title="Hear it" aria-label="Hear it" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button><span id="flash-back-text"></span><button type="button" class="copy" data-copy="back" title="Copy the answer" aria-label="Copy the answer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button></div>
+                  <div class="flash-note-line"><span class="flash-note" id="flash-note"></span><button type="button" class="copy" data-copy="note" title="Copy the hint" aria-label="Copy the hint" id="btn-copy-note" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button></div>
+                </div>
+              </div>
+              <div class="flash-foot">
+                <span class="flash-skip"><button type="button" class="skip-btn" id="btn-card-back" title="Go back to the card before this one" hidden><i>←</i> back</button><button type="button" class="skip-btn" id="btn-card-forward" title="Go forward again, to the card you came back from" hidden>forward <i>→</i></button><button type="button" class="skip-btn" id="btn-skip" title="Show another card without grading this one">new card <i>↻</i></button><button type="button" class="skip-btn" id="btn-edit-card" title="Fix this card: its words, hint or grammar points">edit <i>✎</i></button><button type="button" class="skip-btn" id="btn-copy-card" title="Copy the whole card: the word, the answer and the hint">copy <i>⧉</i></button><button type="button" class="skip-btn" id="btn-copy-link" title="Copy a link that opens this card">link <i>⤴</i></button><span class="flash-count" id="flash-stat"></span></span>
+              </div>
+            </div>
+            <!-- A decision that waits on her, dealt into the deck between cards: confirm a belief, or mark one done. -->
+            <div class="flash ask" id="flash-ask" hidden>
+              <div class="ask-label" id="ask-label"></div>
+              <div class="ask-body" id="ask-body"></div>
+              <div class="ask-actions" id="ask-actions"></div>
+            </div>
+          </div>
+
+          <div class="actions" id="actions-front">
+            <button class="btn primary big" id="btn-show">Show answer</button>
+          </div>
+
+          <div class="actions" id="actions-back" hidden>
+            <button class="btn warn" id="btn-missed"><i>✕</i>Missed it</button>
+            <button class="btn good" id="btn-got"><i>✓</i>Got it</button>
+          </div>
+          <p class="gesture-hint" id="gesture-hint">Tap the card to flip · swipe right = got it · swipe left = missed it</p>
+
+          <!-- An exercise she asked for, run in a sealed frame in place of the cards. -->
+          <div class="plugin-host" id="plugin-host" hidden>
+            <div class="plugin-bar">
+              <span class="plugin-title" id="plugin-title"></span>
+              <span class="grow"></span>
+              <button type="button" class="btn tiny ghost" id="btn-plugin-change">Change it…</button>
+              <a class="btn tiny ghost" href="#exercises">All exercises</a>
+            </div>
+            <!-- The frame is created fresh each time an exercise opens; one made while hidden never paints. -->
+            <div id="plugin-frame-wrap"></div>
+            <div class="plugin-foot muted small" id="plugin-foot"></div>
+          </div>
+
+          <!-- Shown only while she is studying one practice set on purpose. -->
+          <div class="focus-strip" id="focus-strip" hidden></div>
+          <!-- Shown while she walks a song: where she is in it, and a way to start over. -->
+          <div class="focus-strip song-strip" id="song-strip" hidden></div>
+
+          <!-- The lead of the explanation (meaning, the words, the hint); the whole of it is the tutor's first message in the chat. -->
+          <div class="explanation" id="explanation" hidden></div>
+          <div class="diagnosis-box" id="diagnosis-box" hidden></div>
+        </div>
+
+        <!-- right: the chat, always available once the answer is shown -->
+        <aside class="col-chat" id="chat-box" hidden>
+          <div class="chat-head">
+            <div class="chat-head-text">
+              <span class="probe-label" id="chat-title">Ask about this card</span>
+              <span class="muted small" id="chat-hint">Follow-ups on the explanation, or anything else. The tutor can see your whole deck.</span>
+            </div>
+          </div>
+          <!-- One scroll pane for the whole conversation: the tutor's explanation first, then her earlier chat, if there was
+               one (about this card, or the one the set she is trying came from), then today's. It follows new replies. -->
+          <div class="chat-scroll" id="chat-scroll">
+            <div class="chat-intro" id="chat-intro" hidden></div>
+            <div class="chat-prior" id="chat-prior" hidden></div>
+            <div class="chat-log" id="chat-log"></div>
+          </div>
+          <div class="chat-suggest" id="chat-suggest" hidden></div>
+          <form class="row chat-form" id="chat-form">
+            <textarea id="chat-input" rows="1" placeholder="e.g. what does the ending on this word mean?" autocomplete="off" aria-label="Your question"></textarea>
+            <button type="submit" class="btn primary" id="btn-chat-send">Send</button>
+          </form>
+          <div class="chat-after">
+            <span class="muted small chat-keys" id="chat-keys">Enter sends. Shift+Enter for a new line.</span>
+            <div class="chat-end" id="chat-end" hidden>
+              <button type="button" class="btn tiny ghost" id="btn-chat-forget">I actually understood this, forget today's chat</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===== Focus: the tutor's notes on her, a row for each card they came from; what waits on her first ===== -->
+    <section data-view="focus" class="view" hidden>
+      <div class="view-head focus-head">
+        <div>
+          <h2>Focus</h2>
+          <p class="lede">What the tutor has noticed, under the card each note came from. Open a row to see its notes and cards.</p>
+        </div>
+        <div class="focus-tools">
+          <button type="button" class="btn" id="btn-add-belief">+ Tell the tutor</button>
+          <button type="button" class="btn ghost" id="btn-about-you">About you</button>
+          <button type="button" class="btn ghost" id="btn-how-notes">How notes work</button>
+        </div>
+      </div>
+
+      <div id="focus-body"></div>
+    </section>
+
+    <!-- ===== Story: a Serbian story written from the cards she has reviewed ===== -->
+    <section data-view="story" class="view" hidden>
+      <div class="view-head focus-head">
+        <div>
+          <h2>Create a story</h2>
+          <p class="lede">A few sentences of <span data-lang-name>Serbian</span> written from the cards you have reviewed, short enough to read aloud in under a minute. Hear it, click any word or sentence to ask the tutor about it, and switch the ones you want onto your cards.</p>
+        </div>
+        <div class="focus-tools story-tools">
+          <!-- The stories she kept. Choosing one opens it. -->
+          <label class="story-menu" id="story-menu" hidden>
+            <span class="muted small">Your stories</span>
+            <select id="story-select" aria-label="Your saved stories"></select>
+          </label>
+          <button type="button" class="btn primary" id="btn-story-new">Write a new story</button>
+          <span class="muted small" id="story-count"></span>
+        </div>
+      </div>
+      <div class="review-grid story-grid">
+        <!-- left: the story, then earlier ones -->
+        <div class="col-card story-wrap">
+          <div id="story-empty" class="empty story-empty" hidden>
+            <p>No story yet.</p>
+            <p class="muted">Press <b>Write a new story</b> and the tutor writes one from the cards you have reviewed. It takes about twenty seconds. Save the ones you like and they stay in your story menu.</p>
+          </div>
+          <article class="story" id="story-reader" hidden></article>
+          <div class="story-list" id="story-list" hidden></div>
+        </div>
+
+        <!-- right: the chat about whichever word she clicked, always open -->
+        <aside class="col-chat story-chat" id="story-chat">
+          <div class="chat-head">
+            <div class="chat-head-text">
+              <span class="probe-label" id="story-chat-title">Ask about a word or a sentence</span>
+              <span class="muted small" id="story-chat-hint">Click any word in the story, highlight a few words, or press Ask under a sentence, and the chat about it opens here.</span>
+            </div>
+          </div>
+          <!-- The card she clicked: base form, meaning, her note, the sentence it sat in. -->
+          <div class="story-chat-card" id="story-chat-card" hidden></div>
+          <!-- The one scroll region, like Review: her earlier chat about that card, then today's. Opens at the end. -->
+          <div class="chat-scroll" id="story-chat-scroll">
+            <div class="chat-prior" id="story-chat-prior" hidden></div>
+            <div class="chat-log" id="story-chat-log"></div>
+          </div>
+          <form class="row chat-form" id="story-chat-form">
+            <textarea id="story-chat-input" rows="1" placeholder="Click a word in the story, or highlight a few, first" autocomplete="off" disabled></textarea>
+            <button type="submit" class="btn primary" id="btn-story-chat-send" disabled>Send</button>
+          </form>
+          <div class="chat-after">
+            <span class="muted small chat-keys" id="story-chat-keys">Enter sends. Shift+Enter for a new line.</span>
+            <div class="chat-end" id="story-chat-end" hidden>
+              <button type="button" class="btn tiny ghost" id="btn-story-chat-forget">I actually understood this, forget today's chat</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+      <!-- offered when part of the story is highlighted and the chat is not beside it (a phone, a touch screen) -->
+      <button type="button" class="btn primary story-ask" id="story-ask" hidden></button>
+    </section>
+
+    <!-- ===== Songs: lyrics she pastes become cards, one per line, walked in the order they are sung ===== -->
+    <section data-view="songs" class="view" hidden>
+      <div class="view-head focus-head">
+        <div>
+          <h2>Songs</h2>
+          <p class="lede">Paste the words of a song you like, in <span data-lang-name>Serbian</span> or in English. Every line becomes a card you can go through in the order they are sung, from the Review tab; a line that repeats, like the chorus, is one card. A <span data-lang-name>Serbian</span> line gets its English meaning on the back; an English line gets its Serbian on the front, so the deck still reads Serbian → English. The explanation under a revealed card goes through the words.</p>
+        </div>
+      </div>
+
+      <form class="song-form" id="song-form">
+        <div class="row song-meta-row">
+          <input type="text" id="song-title" placeholder="Title" autocomplete="off" aria-label="Song title" maxlength="120">
+          <input type="text" id="song-artist" placeholder="Artist (optional)" autocomplete="off" aria-label="Artist" maxlength="120">
+          <select id="song-lang" aria-label="Language of the song" title="Serbian lines get their English meaning on the back; English lines get their Serbian on the front">
+            <option value="">Language: detect it</option>
+            <option value="sr">Serbian song</option>
+            <option value="en">English song</option>
+          </select>
+        </div>
+        <textarea id="song-lyrics" rows="8" placeholder="The lyrics, one line of the song per line&#10;&#10;Sunce sija iznad grada&#10;ja te čekam kraj reke…" aria-label="Lyrics"></textarea>
+        <div class="row">
+          <button type="submit" class="btn primary" id="btn-song-add">Make the cards</button>
+          <span class="muted small" id="song-status">The tutor translates each line with the whole song in view. Under half a minute for a whole song.</span>
+        </div>
+      </form>
+
+      <div class="song-grid" id="song-grid"></div>
+    </section>
+
+    <!-- ===== Exercises: new kinds of practice she asked for in a sentence, built from her own cards ===== -->
+    <section data-view="exercises" class="view" hidden>
+      <div class="view-head focus-head">
+        <div>
+          <h2>Exercises</h2>
+          <p class="lede">Describe a kind of practice you wish you had, in a sentence. The tutor writes a short plan you can correct, builds it from your own cards, and what you do in it counts toward your notes, like any review. Keep the ones that work.</p>
+        </div>
+      </div>
+
+      <form class="ex-ask" id="ex-form">
+        <textarea id="ex-input" rows="2" placeholder="e.g. verbs are tricky because of conjugations, make me some exercises · quiz me on the cases by typing the ending · a matching game for the prefixes I keep missing"></textarea>
+        <div class="row">
+          <button type="submit" class="btn primary" id="btn-ex-ask">Draft a plan</button>
+          <span class="muted small" id="ex-status"></span>
+        </div>
+      </form>
+
+      <div class="ex-grid" id="ex-grid"></div>
+
+      <div class="ex-grid" id="ex-library"></div>
+    </section>
+
+    <!-- ===== Cards ===== -->
+    <section data-view="cards" class="view" hidden>
+      <div class="view-head">
+        <h2>Cards</h2>
+        <p class="lede">Bring the cards you already have: choose the file Anki or DuoCards exports, or paste <code>front,back</code> or <code>front,back,note</code> per line. Cards you already have are skipped, and the rest get tagged with grammar points. Or add one card with New card, and click any card below to correct it.</p>
+      </div>
+      <form id="import-form" class="import">
+        <textarea id="import-text" rows="5" placeholder="kuća,house&#10;Idem u grad.,I'm going to town.,u + accusative"></textarea>
+        <div class="row">
+          <label class="btn" for="import-file">Choose a file…</label>
+          <input type="file" id="import-file" accept=".txt,.csv,.tsv,text/plain,text/csv,text/tab-separated-values" hidden>
+          <span class="chip blue" id="import-file-chip" hidden><b id="import-file-name"></b> <button type="button" class="chip-x" id="import-file-clear" aria-label="Forget this file">✕</button></span>
+          <button type="submit" class="btn primary" id="btn-import">Import</button>
+          <span class="grow"></span>
+          <button type="button" class="btn danger ghost" id="btn-reset">Reset everything</button>
+        </div>
+        <!-- What an import would do, before it does it: new vs already here, the first few cards, a swap for an English-first export. -->
+        <div class="import-preview" id="import-preview" hidden>
+          <p class="import-summary" id="import-summary"></p>
+          <div class="tablewrap"><table id="import-sample"></table></div>
+          <label class="check"><input type="checkbox" id="import-swap"> Swap front and back <span class="muted small" id="import-swap-hint"></span></label>
+          <div class="row">
+            <button type="button" class="btn primary" id="btn-import-confirm">Add cards</button>
+            <button type="button" class="btn ghost" id="btn-import-cancel">Cancel</button>
+          </div>
+        </div>
+        <details class="settled import-help">
+          <summary>How to get your cards out of Anki or DuoCards</summary>
+          <div class="import-help-body">
+            <p><b>Anki.</b> In Anki on a computer, click the deck, then <b>File → Export</b>. Set <i>Export format</i> to <b>Notes in Plain Text (.txt)</b>, pick the deck, leave the ticks as they are, and save the file. Then choose it here. AnkiWeb and the phone apps cannot export text, so sync to the desktop app first (it is free at apps.ankiweb.net). The first two fields of each note become the front and the back, the next one the note; Anki's own tags, deck names and formatting are dropped.</p>
+            <p><b>DuoCards.</b> Export a deck as CSV from the app (it writes <code>front,back,hint</code>) and choose that file here, or open it and paste its lines.</p>
+            <p>Decks run <span data-lang-name>Serbian</span> → English here. When a file runs the other way, the preview offers to swap the sides.</p>
+          </div>
+        </details>
+        <div class="row" id="deck-row" hidden>
+          <span class="muted small">Starter decks:</span>
+          <select id="deck-select"></select>
+          <button type="button" class="btn" id="btn-deck-import">Import deck</button>
+        </div>
+        <div class="row">
+          <button type="button" class="btn ghost" id="btn-export-duocards">Export practice for DuoCards</button>
+          <button type="button" class="btn ghost" id="btn-export-anki">Export all for Anki</button>
+          <button type="button" class="btn ghost" id="btn-retag">Re-tag with model</button>
+        </div>
+        <p class="muted small" id="import-status"></p>
+      </form>
+      <div class="row cards-tools">
+        <input type="search" id="cards-filter" placeholder="Find a card: the word, English, hint or grammar point" autocomplete="off" aria-label="Find a card">
+        <span class="muted small" id="cards-count"></span>
+        <span class="grow"></span>
+        <button type="button" class="btn primary" id="btn-new-card" title="Add one card by hand">New card</button>
+      </div>
+      <div class="tablewrap"><table id="cards-table"></table></div>
+    </section>
+
+    <!-- ===== Log ===== -->
+    <section data-view="log" class="view" hidden>
+      <div class="view-head">
+        <h2>Event log</h2>
+        <p class="lede">Every review, decline, probe, diagnosis, model edit, and practice decision, newest first.</p>
+      </div>
+      <div class="tablewrap"><table id="log-table"></table></div>
+    </section>
+  </main>
+
+  <!-- One sheet for everything that opens over a tab: a Focus item, a chat replayed, "About you", "Tell the tutor". -->
+  <div class="sheet" id="sheet" hidden>
+    <div class="sheet-panel" id="sheet-panel" role="dialog" aria-modal="true"></div>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+  <!-- A quick cheer when a day's quota is met (15 right in spaced repetition, 10 practice cards, today's misses cleared). Goes away on its own. -->
+  <div class="cheer" id="cheer" role="status" aria-live="polite" hidden>
+    <div class="cheer-bits" id="cheer-bits" aria-hidden="true"></div>
+    <div class="cheer-card">
+      <span class="cheer-mark" aria-hidden="true">✓</span>
+      <div class="cheer-title" id="cheer-title"></div>
+      <div class="cheer-sub muted" id="cheer-sub"></div>
+    </div>
+  </div>
+  <!-- Background work she can walk away from (filing a chat, writing cards): a pill per job, bottom right. -->
+  <div class="jobs" id="jobs" role="status" aria-live="polite"></div>
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+  <!-- Shown while the model is working on something she asked for, so the page never looks frozen. -->
+  <div class="busy" id="busy" role="status" aria-live="polite" hidden>
+    <div class="busy-card">
+      <span class="ring" aria-hidden="true"></span>
+      <div class="busy-title" id="busy-title"></div>
+      <div class="busy-step" id="busy-step"></div>
+      <div class="busy-time muted small" id="busy-time"></div>
+    </div>
+  </div>
+  <script src="hosted/modules.js"></script>
+  <script src="hosted/platform.js"></script>
+  <script src="hosted/store.js"></script>
+  <script src="hosted/llm.js"></script>
+  <script src="hosted/tts.js"></script>
+  <script src="hosted/settings.js"></script>
+  <script src="hosted/profiles.js"></script>
+  <script src="server/left-out.js"></script>
+  <script src="server/lib/cards.js"></script>
+  <script src="server/lib/chat.js"></script>
+  <script src="server/lib/explain.js"></script>
+  <script src="server/lib/grammar.js"></script>
+  <script src="server/lib/heuristics.js"></script>
+  <script src="server/lib/language.js"></script>
+  <script src="server/lib/later.js"></script>
+  <script src="server/lib/loop.js"></script>
+  <script src="server/lib/plugins.js"></script>
+  <script src="server/lib/serbian.js"></script>
+  <script src="server/lib/songs.js"></script>
+  <script src="server/lib/story.js"></script>
+  <script src="server/lib/touch.js"></script>
+  <script src="server/lib/languages/sr.js"></script>
+  <script src="server/lib/languages/sr-grammar.js"></script>
+  <script src="server/server.js"></script>
+  <script src="hosted/boot.js"></script>
+  <script src="language.js"></script>
+  <script src="app.js"></script>
+  <script src="hosted/ui.js"></script>
+</body>
+</html>
