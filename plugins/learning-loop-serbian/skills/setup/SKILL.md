@@ -40,7 +40,7 @@ Save the answer: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/loop.py set learning-loo
 1. `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/loop.py page learning-loop` writes `learning-loop/learning-loop.html`: the whole page in one file. Its output should show `"not_inlined": []`.
 2. Publish that file as a new artifact titled "Learning Loop: Serbian", icon "book", declaring capabilities
    `{"db":{"rules":[{"path":"","read":"owner","write":"owner"}]},"user":{},"sample":{},"tts":{},"downloads":true}`
-   so only the learner can read or change its data, even if the page is shared by mistake, and so the page may use Claude for the tutor (`sample`), Claude's voice (`tts`) and file saving for exports (`downloads`). Publish the file from disk; it is about 690 KB, far too large to pass through as text.
+   so only the learner can read or change its data, even if the page is shared by mistake, and so the page may use Claude for the tutor (`sample`), Claude's voice (`tts`) and file saving for exports (`downloads`). Publish the file from disk; it is about 710 KB, far too large to pass through as text.
 3. Save the link: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/loop.py set learning-loop page_url=<the artifact link>`.
 - **Fallback:** if the page can be published but capabilities can't be declared here, the page opens and keeps nothing: say so, and that it needs to be set up from the Claude desktop app. If publishing isn't available at all, say so plainly and stop. There is no version of Learning Loop without the page.
 
@@ -49,6 +49,7 @@ Ask: "Do you already have Serbian cards somewhere (Anki, DuoCards, a list), or s
 - **Start me off:** nothing to do here. The page's first screen has one button, **Start with the starter deck**.
 - **An Anki or DuoCards export:** on the page, the **Cards** tab takes the file as it is.
 - **A list, pasted or attached here:** send it to the page yourself, as in "add these cards" in the cards skill (`loop.py cards`, then one document in the page's `inbox`). They appear the next time the page is opened.
+- **A Learning Loop backup** (they used Learning Loop before and were given a file whose name ends in `.json`): the page takes it in itself. On the page, the **Cards** tab has **Bring everything from a Learning Loop backup**, and the first screen of an empty copy links to it. It brings their cards with the explanations, their review history, the tutor's notes, practice sets, chats, stories, songs and exercises. It takes a minute or two and the page has to stay open until it says it is done. Never send a backup through the `inbox` or write it into the database yourself: it is several megabytes, and the page has to lay it out.
 
 ## 5. Hand over
 Tell the learner, in these words or close to them:

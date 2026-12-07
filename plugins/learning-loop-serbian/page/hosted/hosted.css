@@ -20,3 +20,7 @@
 :root[data-theme="dark"] #ll-status { background: #3a3110; color: #f1dfa0; border-color: #6b5a1c; }
 :root[data-theme="dark"] #ll-status.saving { background: #26292e; color: #c3c8d0; border-color: #3a3f47; }
 :root[data-theme="dark"] #ll-status.error { background: #3b1717; color: #f3b9b9; border-color: #6b2a2a; }
+
+/* Bringing in a whole backup (hosted/ui.js): what the file holds, then the button that replaces this copy. */
+#ll-backup-confirm { display: grid; gap: 10px; margin-top: 10px; }
+#ll-backup-confirm .import-summary { color: var(--ink, inherit); }

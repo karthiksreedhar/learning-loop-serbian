@@ -6,6 +6,8 @@
   loop.py set <dir> key=value    save values in <dir>/config.json (page_url=..., ...)
   loop.py state <dir>            print config.json plus whether the page is built and up to date
   loop.py cards <dir> <file>     turn lines of "Serbian,English[,note]" into <dir>/tmp/inbox.json for the page's inbox
+  loop.py update <dir> [--check] replace <dir>/page with the plugin's current page files, keeping the old ones in
+                                 <dir>/tmp; with --check, only list the files that differ
 
 The page is written as many small files (page/app.js, page/server/lib/*.js, ...) because that is what is
 pleasant to read and change. What gets published is one HTML file with all of them inside it, because one
@@ -185,7 +187,59 @@ def state(d):
     out["built"] = os.path.isfile(built)
     # True when a page file was changed after the last build: build and publish again before saying a change is live.
     out["needs_build"] = out["has_page_files"] and (not out["built"] or newest(page) > os.path.getmtime(built))
+    # The plugin's own version now. If it is newer than plugin_version above, `update` would bring their copy up to it.
+    out["plugin_version_now"] = plugin_version()
     print(json.dumps(out, indent=2, ensure_ascii=False))
+
+
+# ---------- update: the plugin's current page files, in place of the learner's ----------
+
+def differing(a, b):
+    """Relative paths that are not the same file in both folders."""
+    names = set()
+    for base in (a, b):
+        for root, _, files in os.walk(base):
+            if "__pycache__" in root:
+                continue
+            for f in files:
+                if f != ".DS_Store":
+                    names.add(os.path.relpath(os.path.join(root, f), base))
+    out = []
+    for name in sorted(names):
+        mine, theirs = os.path.join(a, name), os.path.join(b, name)
+        if not (os.path.isfile(mine) and os.path.isfile(theirs)):
+            out.append(name)
+            continue
+        with open(mine, "rb") as f, open(theirs, "rb") as g:
+            if f.read() != g.read():
+                out.append(name)
+    return out
+
+
+def update(d, check_only):
+    """A newer plugin does not change a learner's copy by itself. This does, and sets their old files aside.
+
+    The list of differing files holds the plugin's changes and the learner's own alike: nothing here can tell
+    them apart. The learner's data is in the page's database and is not touched.
+    """
+    page = os.path.join(d, "page")
+    if not os.path.isfile(os.path.join(page, "index.html")):
+        die(f"No page files at {page}. Run `loop.py init {d}` first.")
+    if not os.path.isfile(os.path.join(SOURCE, "index.html")):
+        die(f"The plugin's page is missing at {SOURCE}.")
+    config = load_config(d)
+    changed = differing(page, SOURCE)
+    result = {"from_version": config.get("plugin_version", ""), "to_version": plugin_version(), "differing_files": changed, "updated": False}
+    if changed and not check_only:
+        kept = os.path.join(d, "tmp", "page-before-update-" + re.sub(r"[^0-9TZ]", "", now()))
+        os.makedirs(os.path.dirname(kept), exist_ok=True)
+        shutil.move(page, kept)
+        shutil.copytree(SOURCE, page)
+        config["plugin_version"] = plugin_version()
+        config["updated_at"] = now()
+        save_config(d, config)
+        result.update(updated=True, old_files_kept_in=kept)
+    print(json.dumps(result))
 
 
 # ---------- cards: a document for the page's inbox ----------
@@ -225,6 +279,8 @@ def main(argv):
         state(d)
     elif command == "cards" and len(argv) > 3:
         cards(d, argv[3])
+    elif command == "update":
+        update(d, "--check" in argv[3:])
     else:
         die(__doc__)
     return 0

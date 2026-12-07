@@ -33,6 +33,8 @@ __llDefine("/app/lib/store.js", function (require, module, exports, __dirname, _
 //   inbox/<any id>                written by Claude: { cards: [{ front, back, note }] }. The page
 //                                 adds them to the deck the next time it is open and deletes
 //                                 the document (hosted/ui.js).
+//   loop/restore                  there only while a whole backup is being brought in (restore(), below).
+//                                 If the page closes before that is finished, the next visit finds it and says so.
 //
 // Every document's body is { json: "<JSON text>" }: the rows of that bucket.
 // A list row is {"o": <order>, "v": <the record>}; `o` keeps the list's order
@@ -193,10 +195,12 @@ function serialize() {
 
   const rest = {};
   for (const [k, v] of Object.entries(st)) if (!SPLIT.has(k)) rest[k] = v;
-  return { docs, base, problems, meta: JSON.stringify({ rest, counts, reviewsBase: base, eventSeq: ev.seq }) };
+  // `docs` names every document above, so a read can tell when a large collection came back short.
+  return { docs, base, problems, meta: JSON.stringify({ rest, counts, reviewsBase: base, eventSeq: ev.seq, docs: [...docs.keys()].sort() }) };
 }
 
 const baseRef = () => P().db.doc('loop/state');
+const markRef = () => P().db.doc('loop/restore');
 const ref = (path) => { const [part, id] = path.split('/'); return baseRef().collection(part).doc(id); };
 
 const timed = (promise, ms = 15000) => Promise.race([
@@ -217,10 +221,13 @@ async function read() {
       : 'Sign in to Claude to keep your cards: nothing you do on this visit is saved.');
     return state;
   }
-  const metaSnap = await timed(baseRef().get());
-  if (!metaSnap.exists) { state = empty(); return state; }   // first visit: nothing to read
+  const [metaSnap, mark] = await Promise.all([timed(baseRef().get()), timed(markRef().get()).catch(() => null)]);
+  unfinished = mark && mark.exists ? (mark.data() || {}) : null;
+  // First visit: nothing to read. If a backup was being brought in when the page last closed, what did arrive is
+  // read all the same, so that bringing it in again (or a reset) clears it away rather than leaving it underneath.
+  if (!metaSnap.exists && !unfinished) { state = empty(); return state; }
 
-  const metaDoc = metaSnap.data() || {};
+  const metaDoc = (metaSnap.exists && metaSnap.data()) || {};
   let meta = {};
   try { meta = JSON.parse(metaDoc.json || '{}'); } catch (e) { console.error('Learning Loop: the meta document could not be read.', e); }
   rev = metaDoc.rev || null;
@@ -229,17 +236,29 @@ async function read() {
   reviewsBase = Number(meta.reviewsBase) || 0;
 
   const snaps = await Promise.all(COLLECTIONS.map((c) => timed(baseRef().collection(c).limit(1000).get())));
-  const rows = {};
+  const parsed = new Map();   // 'cards/1f' → its rows
+  const take = (path, json) => {
+    saved.set(path, json);
+    try { parsed.set(path, JSON.parse(json)); } catch (e) { console.error(`Learning Loop: ${path} could not be read.`, e); }
+  };
   COLLECTIONS.forEach((part, i) => {
-    rows[part] = [];
-    const docs = [...snaps[i].docs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-    for (const d of docs) {
-      const body = d.data();
-      if (!body || typeof body.json !== 'string') continue;
-      saved.set(`${part}/${d.id}`, body.json);
-      try { rows[part].push(...JSON.parse(body.json)); } catch (e) { console.error(`Learning Loop: ${part}/${d.id} could not be read.`, e); }
-    }
+    for (const d of snaps[i].docs) { const body = d.data(); if (body && typeof body.json === 'string') take(`${part}/${d.id}`, body.json); }
   });
+  // A large collection may come back short. The meta document names every document that should be there, so one
+  // the query did not return is asked for by name: a state read with a part missing would later be saved over
+  // the part that was not seen.
+  const absent = (Array.isArray(meta.docs) ? meta.docs : []).filter((p) => typeof p === 'string' && !saved.has(p) && COLLECTIONS.includes(p.split('/')[0]));
+  if (absent.length) {
+    const errors = await pool(absent.map((p) => async () => {
+      const d = await timed(ref(p).get());
+      const body = d.exists ? d.data() : null;
+      if (body && typeof body.json === 'string') take(p, body.json);
+    }), 6);
+    if (errors.length) throw new Error('Your saved cards could not all be read. Check the connection, then reload the page.');
+  }
+  const rows = {};
+  for (const part of COLLECTIONS) rows[part] = [];
+  for (const path of [...parsed.keys()].sort()) rows[path.split('/')[0]].push(...parsed.get(path));
 
   const st = { ...(meta.rest && typeof meta.rest === 'object' ? meta.rest : {}) };
   const inOrder = (list) => list.sort((a, b) => a.o - b.o);
@@ -315,10 +334,14 @@ async function persist() {
   for (const [path, payload] of docs) if (saved.get(path) !== payload) tasks.push(() => attempt(() => ref(path).set({ json: payload })).then(() => { saved.set(path, payload); }));
   for (const path of [...saved.keys()]) if (!docs.has(path)) tasks.push(() => attempt(() => ref(path).delete()).then(() => { saved.delete(path); }));
   tasks.push(...eventTasks());
-  if (!tasks.length && meta === savedMeta) return;
+  if (!tasks.length && meta === savedMeta) { await finishRestore(); return; }
 
   status('saving');
-  const errors = await pool(tasks);
+  // A long save (a backup being brought in) says how far it has got.
+  const total = tasks.length;
+  let done = 0;
+  const step = () => { done += 1; if (total >= 40 && (done % 8 === 0 || done === total)) status('saving', `Saving… ${done} of ${total}`); };
+  const errors = await pool(tasks.map((task) => () => task().then(step)));
   if (errors.length) throw errors[0];
   // The meta document goes last: its `rev` tells another device that everything above is in place.
   const mine = newId();
@@ -330,6 +353,7 @@ async function persist() {
     try { await attempt(() => P().db.doc('loop/summary').set({ ...JSON.parse(summary), updated_at: now() })); savedSummary = summary; }
     catch (e) { console.error('Learning Loop: the summary for Claude could not be written.', e); }
   }
+  await finishRestore();
   if (problems.length) { console.error('Learning Loop:', problems.join(' ')); status('error', problems[0]); }
   else status('saved');
 }
@@ -449,14 +473,16 @@ const ev = { seq: 1, rows: [], bytes: 0, changed: false, done: new Map(), drop: 
 const eventRef = (seq) => baseRef().collection('events').doc(`e${String(seq).padStart(7, '0')}`);
 function resetEvents(seq) { Object.assign(ev, { seq, rows: [], bytes: 0, changed: false, done: new Map(), drop: [] }); }
 
-function log(type, data = {}) {
-  const json = JSON.stringify({ ts: now(), type, ...data });
-  counts[type] = (counts[type] || 0) + 1;
+function append(json) {
   if (ev.rows.length && (ev.rows.length >= EVENT_ROWS || ev.bytes + json.length > EVENT_BYTES)) {
     if (!memoryOnly) { ev.done.set(ev.seq, `[${ev.rows.join(',')}]`); if (ev.seq > EVENT_DOCS) ev.drop.push(ev.seq - EVENT_DOCS); }
     ev.seq += 1; ev.rows = []; ev.bytes = 0;
   }
   ev.rows.push(json); ev.bytes += json.length + 1; ev.changed = true;
+}
+function log(type, data = {}) {
+  counts[type] = (counts[type] || 0) + 1;
+  append(JSON.stringify({ ts: now(), type, ...data }));
   dirty = true; schedule();
 }
 
@@ -509,9 +535,102 @@ async function reset() {
   }
   resetEvents(ev.seq + 1);
   log('reset');
+  if (unfinished) restoring = true;   // starting over also settles a backup that was left half brought in
   save();
   await settle();
 }
+
+// ---------- a whole backup, in one go ----------
+//
+// Someone who has used Learning Loop elsewhere brings everything across with one file: their cards with the
+// explanations, the review history, the tutor's notes, practice sets, chats, stories, songs and exercises, and
+// the recent event log. The file is { format: 'learning-loop-backup', version: 1, language, exportedAt, state,
+// events, eventCounts }, where `state` is the state as load() hands it out. hosted/ui.js reads the file (Cards
+// tab, "Bring a backup") and calls inspect() to say what is in it, then restore().
+//
+// restore() replaces everything in this copy, as reset() does, and the usual background save writes it out:
+// a few hundred documents for a deck of a few thousand cards, so it takes a minute or two. loop/restore is
+// written first and removed when the last document is in, so a page closed half way is noticed next time.
+
+let restoring = false;    // this page is bringing a backup in, and has not finished saving it
+let unfinished = null;    // loop/restore as the last read found it: a backup some earlier visit did not finish
+const RESTORE_EVENTS = 5000;
+const goodCard = (c) => !!c && typeof c === 'object' && c.id != null && typeof c.front === 'string' && typeof c.back === 'string';
+const sizeOf = (v) => (Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 0);
+
+// What a backup holds, or why it cannot be used. Needs init() to have run.
+function inspect(b) {
+  if (!b || typeof b !== 'object' || Array.isArray(b) || b.format !== 'learning-loop-backup') return { error: 'That is not a Learning Loop backup file.' };
+  if (Number(b.version) !== 1) return { error: 'That backup was made by a different version of Learning Loop than this copy can read.' };
+  if (b.language && b.language !== 'sr') return { error: 'That backup is for another language. This copy teaches Serbian.' };
+  const s = b.state;
+  const cards = s && typeof s === 'object' && Array.isArray(s.cards) ? s.cards.filter(goodCard) : [];
+  if (!cards.length) return { error: 'That backup has no cards in it.' };
+  return {
+    exportedAt: typeof b.exportedAt === 'string' ? b.exportedAt : null,
+    counts: {
+      cards: cards.length, explanations: cards.filter((c) => c.explanation).length, reviews: sizeOf(s.reviews), notes: sizeOf(s.beliefs),
+      practice: sizeOf(s.practice), chats: sizeOf(s.chats), stories: sizeOf(s.stories), songs: sizeOf(s.songs), exercises: sizeOf(s.plugins),
+    },
+    here: { cards: state ? state.cards.length : 0, reviews: state ? state.reviews.length : 0 },
+    kept: !memoryOnly,
+  };
+}
+
+async function restore(b) {
+  await init();
+  const look = inspect(b);
+  if (look.error) throw new Error(look.error);
+  await settle();   // a save already on its way finishes first, so it cannot land on top of what follows
+  if (!memoryOnly) {
+    try { await attempt(() => markRef().set({ at: now(), cards: look.counts.cards })); }
+    catch (e) { console.error('Learning Loop: could not start bringing the backup in.', e); throw new Error('Your saved data could not be reached just now, so nothing was changed. Try again in a moment.'); }
+    restoring = true;
+  }
+
+  // The backup's state, with every part the app expects in the shape it expects. Settings stay this copy's own.
+  const next = {};
+  for (const [k, v] of Object.entries(b.state)) if (k !== 'settings' && k !== 'tombstones') next[k] = v;
+  for (const [k, v] of Object.entries(empty())) {
+    const got = next[k];
+    if (Array.isArray(v) ? !Array.isArray(got) : !got || typeof got !== 'object' || Array.isArray(got)) next[k] = v;
+  }
+  const ids = new Set();
+  next.cards = next.cards.filter((c) => goodCard(c) && !ids.has(String(c.id)) && ids.add(String(c.id)));
+  for (const part of Object.keys(LISTS)) if (part !== 'cards') next[part] = next[part].filter((x) => x && typeof x === 'object');
+  next.reviews = next.reviews.filter((r) => r && typeof r === 'object').slice(-5000);
+  next.settings = state.settings || {};
+  next.epoch = now();
+  state = next;
+  order = new WeakMap(); seqOf = new WeakMap(); reviewsBase = 0;
+
+  // The event log: this copy's goes, then the backup's newest rows come in under its all-time counts.
+  if (!memoryOnly) {
+    try {
+      const snap = await baseRef().collection('events').limit(1000).get();
+      await pool(snap.docs.map((d) => () => attempt(() => baseRef().collection('events').doc(d.id).delete())));
+    } catch (e) { console.error('Learning Loop: the old event log could not be cleared.', e); }
+  }
+  resetEvents(ev.seq + 1);
+  counts = {};
+  if (b.eventCounts && typeof b.eventCounts === 'object') for (const [k, v] of Object.entries(b.eventCounts)) if (Number.isFinite(v) && v > 0) counts[k] = Math.floor(v);
+  const events = (Array.isArray(b.events) ? b.events : []).filter((e) => e && typeof e === 'object' && typeof e.type === 'string' && typeof e.ts === 'string');
+  for (const e of events.slice(-RESTORE_EVENTS)) append(JSON.stringify(e));
+  log('restored', { cards: next.cards.length, reviews: next.reviews.length, exportedAt: look.exportedAt });
+
+  save();
+  await settle();
+  return { ...look.counts, kept: !memoryOnly, saved: !memoryOnly && !dirty && !running && !timer };
+}
+
+async function finishRestore() {
+  if (!restoring) return;
+  try { await attempt(() => markRef().delete()); restoring = false; unfinished = null; }
+  catch (e) { console.error('Learning Loop: the note that a backup was being brought in could not be cleared.', e); }
+}
+
+// A backup that an earlier visit started bringing in and did not finish: { at, cards }, or null.
+const interrupted = () => (unfinished && !restoring ? unfinished : null);
 
 // Kept for the code that calls it: with one page and one state there is nothing for a deleted record to come back from.
 function tombstone() {}
@@ -538,7 +657,7 @@ module.exports = {
   init, enter, load, save, log, logUi, readUi, readLog, countLog, reset, flush, settle, tombstone, mergeInto, newId, now,
   learner: () => DEFAULT_ID, runAs: (id, fn) => fn(), DEFAULT_ID, USE_MONGO: false,
   getDb: () => { throw new Error('There is no Mongo database in the hosted page.'); },
-  checkRemote,
+  checkRemote, inspect, restore, interrupted,
 };
 
 });

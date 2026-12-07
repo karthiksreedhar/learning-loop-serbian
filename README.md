@@ -18,7 +18,7 @@ You need:
 ## Step 1. Install the plugin (required)
 
 1. On your computer, go to [claude.ai/plugins](https://claude.ai/plugins) and sign in to Claude.
-2. Choose **Add**, then **Add from repository**.
+2. Choose **Add**, then **Add marketplace**.
 3. Paste this and confirm:
    ```
    karthiksreedhar/learning-loop-serbian
@@ -39,7 +39,7 @@ You need:
 Claude asks two things, one at a time:
 
 5. **Your level.** "How much Serbian do you have: just starting, some, or comfortable?" The tutor pitches its explanations to your answer.
-6. **Your first cards.** "Do you already have Serbian cards somewhere, or should I start you with 57 everyday phrases?" An Anki or DuoCards export, or a list you paste, both work.
+6. **Your first cards.** "Do you already have Serbian cards somewhere, or should I start you with 57 everyday phrases?" An Anki or DuoCards export, or a list you paste, both work. If you used Learning Loop before and have a backup file, say so: your page can take in everything from it (see below).
 
 Then Claude makes your page and gives you the link. Pin it so it's one tap away. Always use the **Learning Loop** project: a task started somewhere else can't see your copy.
 
@@ -67,6 +67,10 @@ Or say these in the Learning Loop project:
 
 Your copy is yours to reshape. Say what you want in plain words in the Learning Loop project, and Claude edits your copy and publishes it to the same link. Your cards stay where they are. Claude can read the code and build the page but usually can't press its buttons, so try a change yourself and say "undo that" if it isn't right.
 
+## Bringing your old Learning Loop across
+
+If you used Learning Loop before, ask whoever ran it for your backup file (its name ends in `.json`). On your page, open the **Cards** tab, open **Bring everything from a Learning Loop backup**, and choose the file. The page tells you what the file holds before anything changes. It brings your cards with their explanations, your review history, the tutor's notes, practice sets, chats, stories, songs and exercises, and it replaces whatever is in your copy. It takes a minute or two: keep the page open until it says it's done.
+
 ## Where your data lives
 
 Your cards, reviews and the tutor's notes are kept with your page, which is private to your Claude account: only you can open its data, even if the link is shared by mistake. Your copy of the app's files is a folder in your Learning Loop project. The tutor runs on your own Claude plan. Nothing is shared with other learners or with the people who made the plugin.
@@ -81,6 +85,7 @@ Your cards, reviews and the tutor's notes are kept with your page, which is priv
 | A card is read aloud oddly | The voice is Claude's own, not a Serbian one. Turn **Auto-play** off at the top, or tell Claude "use my device's voice instead" |
 | Cards you sent from chat aren't there | Open the page, or switch back to it: it picks them up then |
 | "Could not save just now" | Keep the page open; it tries again. If it stays, reload |
+| "A backup was only partly brought in" | The page was closed while it was saving. Open the **Cards** tab and choose the same backup file again |
 | A change you asked for looks wrong | Say **undo that** in the Learning Loop project |
 | Claude says there is no Learning Loop | Make sure you're in the Learning Loop project, or type **/learning-loop-serbian:setup** there |
 

@@ -8,7 +8,7 @@
       "name": "learning-loop-serbian",
       "source": "./plugins/learning-loop-serbian",
       "description": "Serbian flashcards with a tutor, as a private page in your own Claude account that you can have Claude change.",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "education"
     }
   ],

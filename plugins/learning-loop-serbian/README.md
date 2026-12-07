@@ -24,6 +24,8 @@ Claude and the page talk through two places in the page's database, so Claude ne
 - `loop/summary`: written by the page after every change. What Claude reads to answer "how am I doing?".
 - `inbox/*`: written by Claude, `{cards: [{front, back, note}]}`. The page adds the cards through its own import the next time it is open, and deletes the document.
 
+A learner who used Learning Loop before brings everything across with one backup file: `node scripts/export-backup.js --learner <id>` in the Learning Loop repository writes it (cards with explanations, review history, the tutor's notes, practice sets, chats, stories, songs, exercises, the recent event log; never the learner's API key). The page's Cards tab reads the file and replaces the copy's state with it (`restore()` in `page/hosted/store.js`). `loop/restore` exists only while that is being saved, so a page closed half way is noticed on the next visit. Nothing passes through Claude.
+
 ## What costs the learner's usage
 | Step | Who does it | How often |
 |---|---|---|
@@ -41,7 +43,7 @@ Nothing calls the model on a timer or in the background.
 | `skills/setup` | First run: the learner's folder, their level, the page, their first cards |
 | `skills/change` | Reshaping the learner's copy of the app: edit, build, republish to the same link |
 | `skills/cards` | Chat: progress questions, "add these cards", "make me cards for…", "show my Learning Loop" |
-| `scripts/loop.py` | The learner's folder (`init`, `set`, `state`), the one-file page (`page`), an inbox document from a card list (`cards`). No model |
+| `scripts/loop.py` | The learner's folder (`init`, `set`, `state`), the one-file page (`page`), an inbox document from a card list (`cards`), the plugin's newer page files in place of the learner's (`update`). No model |
 | `page/` | The app, as many small files so it is pleasant to read and change. `loop.py init` copies it into the learner's folder once; `loop.py page` puts it together into `learning-loop.html`, the one file that is published. Setup publishes it as an artifact declaring `{"db":{"rules":[{"path":"","read":"owner","write":"owner"}]},"user":{},"sample":{},"tts":{},"downloads":true}` |
 | `tests/` | Tests for `scripts/loop.py` |
 
@@ -49,6 +51,13 @@ Tests: `python3 -m unittest discover -s tests`
 
 `page/` is generated from the Learning Loop source by `scripts/build-hosted.js` in that repository. Change the source and build again; don't edit `page/` here.
 
-## Changes in 0.1.0
+## Changes
+**0.2.0**
+- Bring a whole backup from another Learning Loop: Cards tab, **Bring everything from a Learning Loop backup**.
+- `loop.py update` brings a copy that was set up with an older version up to the plugin's current page files, keeping the old ones.
+- The state's meta document lists every document of the state, so a large collection that is read short is completed by name instead of being saved over.
+
+**0.1.0**
 - First version. Serbian only. Every part of Learning Loop is here (review, explanations, chat, Focus, stories, songs, exercises, import and export) except the library of exercises shared between learners and the click-by-click interaction log, which need a shared server.
-- Tried only against a stand-in for Claude so far: the tutor's real answers, Claude's voice on Serbian and file export have not been checked in a live page.
+
+Not yet checked in a live page, only against a stand-in for Claude: the tutor's real answers, Claude's voice on Serbian, file export, and bringing in a backup of several megabytes (about 480 documents for 2,700 cards).
